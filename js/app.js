@@ -883,6 +883,23 @@ function updateInventoryUI() {
 
       element.appendChild(detail);
     }
+    const defectiveQuantity =
+      inventoryCache[location]?.defective?.[code];
+
+    if (
+      Number.isSafeInteger(defectiveQuantity)
+      && defectiveQuantity > 0
+    ) {
+
+      const defectiveLabel = document.createElement("span");
+
+      defectiveLabel.className = "stock-defective";
+
+      defectiveLabel.textContent =
+        `불량 ${formatQuantity(defectiveQuantity, code)}`;
+
+      element.appendChild(defectiveLabel);
+    }
   });
   mainContent.querySelectorAll(
     "[data-init-location]"
@@ -1594,6 +1611,40 @@ function renderInboundForm(action) {
                 required
             >
         </div>
+        ${!isImport ? `
+    <div class="outbound-field">
+        <label>회수 구분</label>
+
+        <div class="recovery-type">
+
+            <label class="recovery-option">
+                <input type="radio"
+                       name="recoveryType"
+                       value="NORMAL"
+                       checked>
+
+                <div>
+                    <i data-lucide="package-check"></i>
+                    <strong>정상 회수</strong>
+                    <span>재출고 가능</span>
+                </div>
+            </label>
+
+            <label class="recovery-option recovery-option--defective">
+                <input type="radio"
+                       name="recoveryType"
+                       value="DEFECTIVE">
+
+                <div>
+                    <i data-lucide="package-x"></i>
+                    <strong>불량 회수</strong>
+                    <span>별도 재고 관리</span>
+                </div>
+            </label>
+
+        </div>
+    </div>
+` : ""}
 
         <section class="outbound-products">
 
@@ -1637,9 +1688,9 @@ function renderInboundForm(action) {
         </section>
 
         <div class="outbound-field">
-            <label for="inboundMemo">
-                비고 <small>선택</small>
-            </label>
+            <label for="inboundMemo" id="inboundMemoLabel">
+    비고 <small>선택</small>
+</label>
 
             <textarea
                 id="inboundMemo"
@@ -1652,7 +1703,9 @@ function renderInboundForm(action) {
 
         <div class="outbound-notice">
             <i data-lucide="info"></i>
-            <p>등록한 수량만큼 해당 장소의 재고가 증가합니다.</p>
+            <p id="inboundNotice">
+    등록한 수량만큼 해당 장소의 재고가 증가합니다.
+</p>
         </div>
 
         <button
@@ -1673,22 +1726,85 @@ function renderInboundForm(action) {
   const submit = form.querySelector("[type='submit']");
 
   let submitting = false;
+  function isDefectiveRecovery() {
+    return !isImport
+      && form.querySelector(
+        '[name="recoveryType"]:checked'
+      )?.value === "DEFECTIVE";
+  }
+
+  function updateRecoveryType() {
+
+    const defective = isDefectiveRecovery();
+
+    const memo = $("inboundMemo");
+    const memoLabel = $("inboundMemoLabel");
+    const notice = $("inboundNotice");
+
+    memo.required = defective;
+
+    memoLabel.innerHTML = defective
+      ? '불량 사유 <small class="required-label">필수</small>'
+      : '비고 <small>선택</small>';
+
+    memo.placeholder = defective
+      ? "기기 불량 증상 및 회수 사유를 입력해 주세요."
+      : "특이사항을 입력해 주세요.";
+
+    notice.textContent = defective
+      ? "불량 재고로 입고되며 정상 출고 수량에는 포함되지 않습니다."
+      : "등록한 수량만큼 해당 장소의 재고가 증가합니다.";
+
+    form.classList.toggle(
+      "is-defective-recovery",
+      defective
+    );
+
+    updateStock();
+  }
+
+  form.querySelectorAll('[name="recoveryType"]')
+    .forEach(input => {
+      input.addEventListener(
+        "change",
+        updateRecoveryType
+      );
+    });
 
   function updateStock() {
 
     const stock = inventoryCache[locationSelect.value];
+
+    const defective = isDefectiveRecovery();
+
+    const targetStock = defective
+      ? stock?.defective
+      : stock;
 
     form.querySelectorAll("[data-inbound-stock]")
       .forEach(element => {
 
         const code = element.dataset.inboundStock;
 
-        element.textContent = stock
-          ? `현재 ${formatQuantity(stock[code], code)}`
+        element.textContent = targetStock
+          ? `${defective ? "현재 불량" : "현재"} ${
+            formatQuantity(targetStock[code], code)
+          }`
           : "재고 확인 중";
+
+        element.classList.toggle(
+          "is-defective",
+          defective
+        );
       });
 
-    submit.disabled = !stock || submitting;
+    submit.disabled = !targetStock || submitting;
+
+    if (!submitting) {
+      submit.textContent = defective
+        ? "불량 회수 등록하기"
+        : "입고 등록하기";
+    }
   }
 
   locationSelect.addEventListener("change", updateStock);
@@ -1719,7 +1835,11 @@ function renderInboundForm(action) {
 
     const data = {
       operationId,
-      type: isImport ? "IMPORT" : "RECOVERY_IN",
+      type: isImport
+        ? "IMPORT"
+        : isDefectiveRecovery()
+          ? "DEFECTIVE_IN"
+          : "RECOVERY_IN",
       location: locationSelect.value,
       sourceName: $("inboundSource").value.trim(),
       memo: $("inboundMemo").value.trim(),
@@ -1745,7 +1865,11 @@ function renderInboundForm(action) {
 
       if (currentUser?.uid !== user.uid) return;
 
-      showToast("입고가 등록되었습니다.");
+      showToast(
+        data.type === "DEFECTIVE_IN"
+          ? "불량 재고로 입고되었습니다."
+          : "입고가 등록되었습니다."
+      );
 
       if (form.isConnected) {
         navigate("home");

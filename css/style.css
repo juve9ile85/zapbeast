@@ -3126,3 +3126,107 @@ body {
   letter-spacing: 1.2px;
   color: #8b95a1;
 }
+/* 회수 유형 선택 */
+
+.recovery-type {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.recovery-option {
+  position: relative;
+  cursor: pointer;
+  margin: 0;
+}
+
+.recovery-option input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.recovery-option > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px;
+  border: 1.5px solid #e5e8eb;
+  border-radius: 12px;
+  background: #fff;
+  transition: all .18s ease;
+}
+
+.recovery-option svg {
+  width: 24px;
+  height: 24px;
+  margin-bottom: 5px;
+  color: #8b95a1;
+}
+
+.recovery-option strong {
+  font-size: 15px;
+  font-weight: 700;
+  color: #191f28;
+}
+
+.recovery-option span {
+  font-size: 12px;
+  color: #8b95a1;
+}
+
+.recovery-option input:checked + div {
+  border-color: #191f28;
+  background: #f5f6f7;
+}
+
+.recovery-option input:checked + div svg {
+  color: #191f28;
+}
+
+.recovery-option input:focus-visible + div {
+  outline: 2px solid #3182f6;
+  outline-offset: 3px;
+}
+
+/* 불량 회수 선택 */
+
+.recovery-option--defective input:checked + div {
+  border-color: #e5484d;
+  background: #fff5f5;
+}
+
+.recovery-option--defective input:checked + div svg,
+.recovery-option--defective input:checked + div strong {
+  color: #e5484d;
+}
+
+.required-label {
+  color: #e5484d !important;
+}
+
+.outbound-available.is-defective {
+  color: #e5484d;
+}
+
+.is-defective-recovery .outbound-submit-btn {
+  background: #d92d35;
+  color: #fff;
+}
+
+.is-defective-recovery .outbound-submit-btn:disabled {
+  opacity: .45;
+}
+
+/* 불량 재고 표시 */
+
+.stock-defective {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #e5484d;
+}

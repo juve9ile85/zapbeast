@@ -228,7 +228,7 @@ export async function registerInbound(data, user) {
       throw new Error("신규 입고 권한이 없습니다.");
     }
 
-  } else if (type === "RECOVERY_IN") {
+  } else if (["RECOVERY_IN", "DEFECTIVE_IN"].includes(type)) {
 
     if (user.role !== "HQ" && user.location !== location) {
       throw new Error("담당 지역만 입고할 수 있습니다.");
@@ -242,6 +242,9 @@ export async function registerInbound(data, user) {
 
   const sourceName = String(data.sourceName || "").trim();
   const memo = String(data.memo || "").trim();
+  if (type === "DEFECTIVE_IN" && !memo) {
+    throw new Error("불량 사유를 입력해 주세요.");
+  }
 
   if (!sourceName || sourceName.length > 100) {
     throw new Error("입고처명을 확인해 주세요.");
@@ -297,11 +300,21 @@ export async function registerInbound(data, user) {
       throw new Error("초기 재고를 먼저 등록해 주세요.");
     }
 
+    const isDefective = type === "DEFECTIVE_IN";
+
+    const targetStock = isDefective
+      ? stock.defective
+      : stock;
+
+    if (!targetStock) {
+      throw new Error("불량 재고 초기 설정이 필요합니다.");
+    }
+
     const updated = {};
 
     for (const code of PRODUCT_CODES) {
 
-      const current = stock[code];
+      const current = targetStock[code];
       const quantity = current + items[code];
 
       if (
@@ -317,7 +330,10 @@ export async function registerInbound(data, user) {
     }
 
     transaction.update(inventoryRef, {
-      ...updated,
+      ...(isDefective
+        ? { defective: updated }
+        : updated),
+
       lastTransactionId: transactionRef.id,
       updatedAt: serverTimestamp()
     });
@@ -391,7 +407,12 @@ export const TRANSACTION_TYPES = Object.freeze({
     label: "본사 반납 수령",
     direction: "IN",
     icon: "package-check"
-  }
+  },
+  DEFECTIVE_IN: {
+    label: "불량품 회수",
+    direction: "IN",
+    icon: "package-x"
+  },
 });
 
 
