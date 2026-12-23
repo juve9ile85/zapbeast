@@ -36,6 +36,14 @@ import {
   shareInvoice
 } from "./invoice.js";
 
+import {
+  downloadStockExcel,
+  createStockReport,
+  downloadStockPNG,
+  downloadStockPDF,
+  createReportFile,
+  downloadFile
+} from "./stockReport.js";
 /* DOM */
 
 const $ = (id) => document.getElementById(id);
@@ -1182,6 +1190,57 @@ function createPendingCard() {
   return card;
 }
 
+function createStockExportActions() {
+  const actions = document.createElement("div");
+
+  actions.className = "stock-export-actions";
+
+  actions.innerHTML = `
+    <button type="button" data-export="excel">
+      <i data-lucide="file-spreadsheet"></i>
+      <div>
+        <strong>엑셀 다운로드</strong>
+        <span>전체 재고 · XLSX</span>
+      </div>
+    </button>
+
+    <button type="button" data-export="report">
+      <i data-lucide="file-text"></i>
+      <div>
+        <strong>재고 확인서</strong>
+        <span>PDF · 이미지</span>
+      </div>
+    </button>
+  `;
+
+  actions.querySelectorAll("[data-export]")
+    .forEach(button => {
+      button.addEventListener("click", async () => {
+        if (!isHQ()) return;
+
+        button.disabled = true;
+
+        try {
+          if (button.dataset.export === "excel") {
+            await downloadStockExcel(inventoryCache);
+
+            showToast("엑셀 다운로드가 완료되었습니다.");
+          } else {
+            renderStockReportScreen();
+          }
+        } catch (error) {
+          console.error(error);
+          showToast(error.message, true);
+        } finally {
+          button.disabled = false;
+        }
+      });
+    });
+
+  return actions;
+}
+
+
 /* ========================================
    홈
 ======================================== */
@@ -1193,6 +1252,11 @@ function renderHome() {
       "현재 보유 재고를 확인할 수 있어요."
     )
   );
+  if (isHQ()) {
+    mainContent.appendChild(
+      createStockExportActions()
+    );
+  }
 
   mainContent.appendChild(
     createStockCard(currentUser.location)
@@ -3233,6 +3297,147 @@ function renderHistory() {
   startHistoryListener();
 
   refreshIcons();
+}
+function renderStockReportScreen() {
+  if (!isHQ()) return;
+
+  const report = createStockReport(inventoryCache);
+
+  mainContent.replaceChildren();
+
+  const back = document.createElement("button");
+
+  back.type = "button";
+  back.className = "page-back";
+
+  back.innerHTML = `
+    <i data-lucide="arrow-left"></i>
+    <span>뒤로</span>
+  `;
+
+  back.addEventListener("click", () => {
+    navigate("home");
+  });
+
+  mainContent.append(
+    back,
+    createHeading(
+      "전체 재고 확인서",
+      "현재 보유 재고를 저장하거나 공유할 수 있어요."
+    )
+  );
+
+  const preview = document.createElement("div");
+  preview.className = "stock-report-preview";
+
+  preview.appendChild(report);
+  mainContent.appendChild(preview);
+
+  const actions = document.createElement("div");
+  actions.className = "invoice-actions";
+
+  actions.innerHTML = `
+    <button type="button"
+            class="invoice-kakao-btn"
+            data-action="share"
+            disabled>
+      <i data-lucide="message-circle"></i>
+      <span>공유 이미지 준비 중...</span>
+    </button>
+
+    <div class="invoice-download-grid">
+      <button type="button" data-action="png">
+        <i data-lucide="image"></i>
+        이미지 저장
+      </button>
+
+      <button type="button" data-action="pdf">
+        <i data-lucide="file-text"></i>
+        PDF 저장
+      </button>
+    </div>
+
+    <button type="button"
+            class="invoice-confirm-btn"
+            data-action="confirm">
+      확인
+    </button>
+  `;
+
+  mainContent.appendChild(actions);
+
+  const shareButton = actions.querySelector(
+    '[data-action="share"]'
+  );
+
+  let shareFile = null;
+
+  createReportFile(report)
+    .then(file => {
+      if (!report.isConnected) return;
+
+      shareFile = file;
+      shareButton.disabled = false;
+
+      shareButton.querySelector("span").textContent =
+        "카카오톡 공유하기";
+    })
+    .catch(error => {
+      console.error(error);
+
+      shareButton.querySelector("span").textContent =
+        "공유 이미지 생성 실패";
+    });
+
+  actions.querySelectorAll("[data-action]")
+    .forEach(button => {
+      button.addEventListener("click", async () => {
+        const action = button.dataset.action;
+
+        if (action === "confirm") {
+          navigate("home");
+          return;
+        }
+
+        button.disabled = true;
+
+        try {
+          if (action === "png") {
+            await downloadStockPNG(report);
+          }
+
+          if (action === "pdf") {
+            await downloadStockPDF(report);
+          }
+
+          if (action === "share" && shareFile) {
+            if (
+              navigator.share &&
+              navigator.canShare?.({ files: [shareFile] })
+            ) {
+              await navigator.share({
+                files: [shareFile]
+              });
+            } else {
+              downloadFile(shareFile);
+
+              showToast(
+                "저장된 이미지를 카카오톡에 첨부해 주세요."
+              );
+            }
+          }
+        } catch (error) {
+          if (error.name !== "AbortError") {
+            showToast(error.message, true);
+          }
+        } finally {
+          button.disabled = false;
+        }
+      });
+    });
+
+  refreshIcons();
+  window.scrollTo(0, 0);
 }
 
 /* ========================================

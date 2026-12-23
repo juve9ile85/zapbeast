@@ -3243,3 +3243,176 @@ body {
 .custom-select-option > * {
   pointer-events: none;
 }
+/* 전체 재고 내보내기 */
+
+.stock-export-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 0 24px;
+}
+
+.stock-export-actions button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: #f5f6f8;
+  color: #191f28;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.stock-export-actions button svg {
+  width: 23px;
+  height: 23px;
+  flex-shrink: 0;
+}
+
+.stock-export-actions button:first-child svg {
+  color: #16834b;
+}
+
+.stock-export-actions strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.stock-export-actions span {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  color: #8b95a1;
+}
+
+/* 전체 재고 확인서 */
+
+.stock-report-preview {
+  width: 100%;
+  overflow-x: auto;
+  background: #f5f6f8;
+  padding: 12px;
+  box-sizing: border-box;
+  border-radius: 12px;
+}
+
+.stock-report {
+  width: 900px;
+  box-sizing: border-box;
+  padding: 36px;
+  background: #fff;
+  color: #191f28;
+  font-family: Pretendard, sans-serif;
+}
+
+.report-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 24px;
+  border-bottom: 3px solid #191f28;
+}
+
+.report-header img {
+  width: 65px;
+  height: 65px;
+  object-fit: contain;
+}
+
+.report-header span {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #8b95a1;
+}
+
+.report-header h1 {
+  font-size: 28px;
+  font-weight: 800;
+  margin: 6px 0 0;
+}
+
+.report-meta {
+  display: flex;
+  justify-content: space-between;
+  padding: 18px 0;
+  font-size: 13px;
+  color: #6b7684;
+}
+
+.report-section {
+  margin-top: 24px;
+}
+
+.report-section h2 {
+  font-size: 17px;
+  margin-bottom: 14px;
+  font-weight: 800;
+}
+
+.report-section table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 14px;
+}
+
+.report-section th {
+  background: #f2f4f6;
+  padding: 13px 8px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.report-section td {
+  padding: 14px 8px;
+  border-bottom: 1px solid #e5e8eb;
+  text-align: right;
+}
+
+.report-section th:first-child,
+.report-section td:first-child {
+  text-align: left;
+}
+
+.report-section td strong {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.report-section td small {
+  margin-left: 3px;
+  font-size: 10px;
+  color: #8b95a1;
+}
+
+.report-total {
+  background: #f8f9fb;
+}
+
+.report-box-detail {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: #8b95a1;
+}
+
+.report-footer {
+  margin-top: 30px;
+  padding-top: 16px;
+  border-top: 2px solid #191f28;
+  font-size: 12px;
+  color: #8b95a1;
+  line-height: 1.6;
+}
+
+.report-footer strong {
+  display: block;
+  margin-top: 18px;
+  letter-spacing: 2px;
+  color: #191f28;
+}
