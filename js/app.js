@@ -348,10 +348,13 @@ function createCustomSelect(select) {
     wrapper.classList.add("is-open");
     trigger.setAttribute("aria-expanded", "true");
 
-    const selected = menu.querySelector(".is-selected");
-    const first = menu.querySelector(".custom-select-option");
+    // 마우스 환경에서만 옵션에 포커스 적용
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      const selected = menu.querySelector(".is-selected");
+      const first = menu.querySelector(".custom-select-option");
 
-    (selected || first)?.focus();
+      (selected || first)?.focus();
+    }
   }
 
   function sync() {
@@ -494,12 +497,7 @@ function createCustomSelect(select) {
     }
   });
 
-  wrapper.addEventListener("focusout", event => {
 
-    if (!wrapper.contains(event.relatedTarget)) {
-      closeMenu();
-    }
-  });
 
   select.addEventListener("change", sync);
 

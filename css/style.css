@@ -3230,3 +3230,16 @@ body {
   line-height: 1.4;
   color: #e5484d;
 }
+.custom-select-trigger,
+.custom-select-option {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.custom-select-option {
+  cursor: pointer;
+}
+
+.custom-select-option > * {
+  pointer-events: none;
+}
